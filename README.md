@@ -203,15 +203,3 @@ rm -rf /data/adb/modules/cammirror
 
 成因：v5-preview-02 里 10:41 那次注入超时（rc=4），旧进程死掉后新相机进程复用了同一个 pid，
 守护脚本只比 pid 就把新进程当成已处理，从此不再注入，界面表现就是「增强失效」。
-
-### v5-release
-
-**发布前整理（清残留 + 日志轮转 + 版号）**
-
-1. 模块 `bin/` 删掉开发期临时脚本：`k.sh` / `k2.sh` / `k3.sh`（手工杀进程 / 给 pwrkeyvol 打补丁 / 从 127.0.0.1:8894 拉脚本）与重复的 `docpub.md`（与 doc.md 完全相同）。
-2. `/data/local/cammirror/bin/` 清理 20 个开发残留：`probe-*.js`(5)、`p5.js`/`p6.js`、`hs-rec*.js`/`hs-run.sh`、`libgadget*.so`（无引用）、`*.bak-*`、`k*.sh`、`docpub.md`。
-3. 日志轮转：`cammirror-watch.sh` 与 `pwrkeyvol-watch.sh` 启动时，若 `daemon.log` / `pwrkeyvol.log` 超过 512KB 就清空。
-4. `install.sh` 的 `PAYLOAD_VER` 34 → 35（已装设备会刷新载荷）。
-5. 版本：`version=v5-release`，`versionCode=5004`。
-
-归档：`cammirror-v5-release.zip`（24,346,891 B，md5 `3212fb09ab6f6cd84c63be5c62544ace`）；旧 `cammirror-v5-preview-03.zip` 移入 `历史版本/`。
