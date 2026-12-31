@@ -5,6 +5,9 @@
 # 可恢复的，等 3 秒重试。
 B=/data/local/cammirror
 
+# 日志轮转：启动时若超过 512KB 就清空
+[ -f "$B/pwrkeyvol.log" ] && [ "$(wc -c < "$B/pwrkeyvol.log" 2>/dev/null || echo 0)" -gt 524288 ] && : > "$B/pwrkeyvol.log"
+
 while true; do
     # 每次拉起前解析 pmic_pwrkey 的实际节点（重启后 eventN 会变）
     for n in /sys/class/input/event*/device/name; do

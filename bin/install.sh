@@ -7,7 +7,7 @@
 
 MODDIR=/data/adb/modules/cammirror
 BASE=/data/local/cammirror
-PAYLOAD_VER=33      # 每次更新载荷内容都要 +1，否则已装设备不会刷新
+PAYLOAD_VER=35      # 每次更新载荷内容都要 +1，否则已装设备不会刷新
 LOG=$BASE/install.log
 
 # ---------- 安全护栏：路径必须是预期值 ----------
@@ -68,6 +68,14 @@ if [ "$(cat $BASE/.payload_ver 2>/dev/null)" != "$PAYLOAD_VER" ]; then
     if [ -x "$BASE/bin/frida-inject16" ] && [ -f "$BASE/bin/cammirror.js" ]; then
         echo "$PAYLOAD_VER" > $BASE/.payload_ver
         echo "payload refreshed" >> $LOG
+        # 载荷换了，正在跑的守护还是旧代码，必须重启一次
+        OLDDPID=$(cat $BASE/daemon.pid 2>/dev/null)
+        if alive_as "$OLDDPID" 'cammirror-watch[.]sh'; then
+            kill $OLDDPID 2>/dev/null
+            echo "old daemon $OLDDPID stopped for payload refresh" >> $LOG
+            sleep 1
+        fi
+        rm -f $BASE/daemon.pid
     else
         echo "WARN: payload incomplete, will retry next time" >> $LOG
     fi

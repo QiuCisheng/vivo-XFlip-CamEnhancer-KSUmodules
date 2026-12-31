@@ -186,3 +186,32 @@ rm -rf /data/adb/modules/cammirror
 的一律返回 `Boolean false`，等于永久按在「自拍翻转」上，清相机数据 / 重刷模块都不会失效。
 
 状态接口里的 `nm` 计数即该 hook 的拦截次数。
+
+### v5-preview-03
+
+**修「hook 明明没注入，控制台却显示生效中」**
+
+1. 守护进程改用 **pid + 进程启动时间**（`/proc/<pid>/stat` 第 22 字段）判定相机进程，
+   pid 被系统复用也不会误判成「已注入过」。
+2. 注入失败不再一次放弃：按 2s / 5s / 10s 退避重试，共 3 次；
+   日志会写 `inject failed pid=… rc=… attempt=…, retry in Ns`。
+3. `lastinject` 增加 `st`、`attempt` 字段；控制台状态新增 `hooked` 字段，
+   **直接扫 `/proc/<pid>/maps` 里有没有 frida 映射**，不再只比 pid。
+4. 生效判定收紧：模式非 OFF + maps 里有 hook + 注入记录属于当前进程（pid 与启动时间都对上）+ rc=0。
+5. 心跳（`cammirror.json`）加了 15 秒新鲜度判定，死进程留下的心跳不会再冒充当前进程。
+6. 控制台文案区分「注入失败（rc=x，重试中）」「已注入，等待取景重建」「注入中」。
+
+成因：v5-preview-02 里 10:41 那次注入超时（rc=4），旧进程死掉后新相机进程复用了同一个 pid，
+守护脚本只比 pid 就把新进程当成已处理，从此不再注入，界面表现就是「增强失效」。
+
+### v5-release
+
+**发布前整理（清残留 + 日志轮转 + 版号）**
+
+1. 模块 `bin/` 删掉开发期临时脚本：`k.sh` / `k2.sh` / `k3.sh`（手工杀进程 / 给 pwrkeyvol 打补丁 / 从 127.0.0.1:8894 拉脚本）与重复的 `docpub.md`（与 doc.md 完全相同）。
+2. `/data/local/cammirror/bin/` 清理 20 个开发残留：`probe-*.js`(5)、`p5.js`/`p6.js`、`hs-rec*.js`/`hs-run.sh`、`libgadget*.so`（无引用）、`*.bak-*`、`k*.sh`、`docpub.md`。
+3. 日志轮转：`cammirror-watch.sh` 与 `pwrkeyvol-watch.sh` 启动时，若 `daemon.log` / `pwrkeyvol.log` 超过 512KB 就清空。
+4. `install.sh` 的 `PAYLOAD_VER` 34 → 35（已装设备会刷新载荷）。
+5. 版本：`version=v5-release`，`versionCode=5004`。
+
+归档：`cammirror-v5-release.zip`（24,346,891 B，md5 `3212fb09ab6f6cd84c63be5c62544ace`）；旧 `cammirror-v5-preview-03.zip` 移入 `历史版本/`。

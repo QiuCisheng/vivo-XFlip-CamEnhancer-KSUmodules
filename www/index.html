@@ -151,6 +151,15 @@ function refresh(){
         sub.textContent = '相机 #' + d.cameraPid
           + '　镜像调用 ' + (d.inprocOut || 0)
           + (d.daemon === 'running' ? '' : '　⚠ 守护已停');
+      } else if (d.lastRc && d.lastRc !== '0') {
+        dot.className = 'dot warn';
+        main.textContent = modeName + ' · 注入失败';
+        sub.textContent = '相机 #' + d.cameraPid + '　rc=' + d.lastRc
+          + '　第 ' + (d.lastAttempt || 1) + ' 次尝试，自动重试中';
+      } else if (d.hooked === 'yes') {
+        dot.className = 'dot warn';
+        main.textContent = modeName + ' · 已注入';
+        sub.textContent = '相机 #' + d.cameraPid + '　等待取景重建后生效';
       } else {
         dot.className = 'dot warn';
         main.textContent = modeName + ' · 注入中';
